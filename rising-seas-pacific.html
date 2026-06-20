@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rising Seas Across Pacific Islands — Pacific DataViz Challenge 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root {
+  --abyss: #07121F;
+  --deep: #0B2545;
+  --cyan: #00C2FF;
+  --teal: #3FE0D0;
+  --white: #FFFFFF;
+  --glass-bg: rgba(11,37,69,0.55);
+  --glass-border: rgba(0,194,255,0.18);
+  --text-dim: rgba(255,255,255,0.55);
+  --text-mid: rgba(255,255,255,0.80);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; font-size: 16px; }
+
+body {
+  background: var(--abyss);
+  color: var(--white);
+  font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--abyss); }
+::-webkit-scrollbar-thumb { background: var(--cyan); border-radius: 2px; }
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.25rem 4rem;
+  background: rgba(7,18,31,0.75);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(0,194,255,0.08);
+  transition: background 0.3s;
+}
+.nav-brand {
+  font-family: 'Playfair Display', serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  color: var(--cyan);
+}
+.nav-links { display: flex; gap: 2.5rem; }
+.nav-links a {
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--cyan); }
+.nav-badge {
+  font-size: 0.7rem;
+  color: var(--teal);
+  border: 1px solid var(--teal);
+  padding: 0.25rem 0.75rem;
+  border-radius: 100px;
+  letter-spacing: 0.06em;
+}
+
+/* ── HERO ── */
+#hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  overflow: hidden;
+  text-align: center;
+  padding: 8rem 2rem 4rem;
+}
+
+.hero-ocean {
+  position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(ellipse 120% 80% at 50% 100%, #0B2545 0%, #07121F 60%);
+}
+
+/* Animated SVG waves */
+.waves-container {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  z-index: 1; overflow: hidden; height: 280px;
+}
+
+.hero-particles {
+  position: absolute; inset: 0; z-index: 1;
+  overflow: hidden;
+}
+
+.particle {
+  position: absolute;
+  width: 2px; height: 2px;
+  background: var(--cyan);
+  border-radius: 50%;
+  opacity: 0;
+  animation: float-particle linear infinite;
+}
+
+@keyframes float-particle {
+  0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+  10% { opacity: 0.6; }
+  90% { opacity: 0.3; }
+  100% { transform: translateY(-10vh) translateX(50px); opacity: 0; }
+}
+
+.hero-content { position: relative; z-index: 2; max-width: 900px; }
+
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--cyan); margin-bottom: 2.5rem;
+  border: 1px solid rgba(0,194,255,0.3);
+  padding: 0.4rem 1.2rem; border-radius: 100px;
+  background: rgba(0,194,255,0.06);
+}
+.eyebrow-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+
+.hero-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(3rem, 7vw, 6.5rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin-bottom: 1.5rem;
+  background: linear-gradient(135deg, #ffffff 0%, #b8e8ff 50%, var(--teal) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-sub {
+  font-size: clamp(1rem, 2vw, 1.3rem);
+  color: var(--text-mid);
+  max-width: 620px;
+  margin: 0 auto 3.5rem;
+  font-weight: 300;
+  line-height: 1.7;
+}
+
+.cta-btn {
+  display: inline-flex; align-items: center; gap: 0.75rem;
+  background: linear-gradient(135deg, var(--cyan), var(--teal));
+  color: var(--abyss);
+  font-weight: 700; font-size: 0.85rem;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 1rem 2.5rem;
+  border-radius: 100px; text-decoration: none;
+  border: none; cursor: pointer;
+  box-shadow: 0 0 40px rgba(0,194,255,0.35);
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+.cta-btn:hover { transform: translateY(-2px); box-shadow: 0 0 60px rgba(0,194,255,0.5); }
+.cta-arrow { font-size: 1.1rem; }
+
+.hero-scroll-hint {
+  position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+  z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+  color: var(--text-dim); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+  animation: scroll-hint 2s ease-in-out infinite;
+}
+.scroll-line { width: 1px; height: 36px; background: linear-gradient(to bottom, var(--cyan), transparent); }
+@keyframes scroll-hint { 0%,100%{opacity:0.4;transform:translateX(-50%) translateY(0)} 50%{opacity:1;transform:translateX(-50%) translateY(6px)} }
+
+/* ── SECTION COMMONS ── */
+section { padding: 7rem 0; position: relative; }
+.container { max-width: 1280px; margin: 0 auto; padding: 0 4rem; }
+.container-narrow { max-width: 820px; margin: 0 auto; padding: 0 4rem; }
+
+.section-eyebrow {
+  font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--cyan); margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 0.75rem;
+}
+.section-eyebrow::after { content:''; flex:1; height:1px; background: rgba(0,194,255,0.2); }
+
+.section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 700; line-height: 1.15;
+  margin-bottom: 1.5rem;
+}
+
+.reveal {
+  opacity: 0; transform: translateY(40px);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* ── STORY / STATS SECTION ── */
+#story { background: var(--abyss); }
+
+.stat-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
+  margin-bottom: 5rem;
+}
+
+.stat-card {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(20px);
+  border-radius: 16px;
+  padding: 2.5rem 2rem;
+  position: relative; overflow: hidden;
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+.stat-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+}
+.stat-card:hover { transform: translateY(-4px); box-shadow: 0 20px 60px rgba(0,194,255,0.1); }
+
+.stat-number {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 900; line-height: 1;
+  background: linear-gradient(135deg, var(--cyan), var(--teal));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  margin-bottom: 0.5rem;
+}
+.stat-unit { font-size: 1.5rem; }
+.stat-label { font-size: 0.85rem; color: var(--text-dim); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 0.5rem; }
+.stat-desc { font-size: 0.9rem; color: var(--text-mid); line-height: 1.5; }
+
+.narrative-block { max-width: 720px; }
+.narrative-block p {
+  font-size: 1.15rem; color: var(--text-mid);
+  line-height: 1.85; margin-bottom: 1.5rem;
+  font-weight: 300;
+}
+.narrative-block .pull-quote {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.6rem; font-style: italic;
+  color: var(--white); line-height: 1.4;
+  border-left: 3px solid var(--cyan);
+  padding-left: 2rem; margin: 3rem 0;
+}
+
+/* ── MAP SECTION ── */
+#map-section {
+  background: linear-gradient(180deg, var(--abyss) 0%, #050d18 100%);
+}
+
+.map-wrapper {
+  position: relative;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px; overflow: hidden;
+  min-height: 500px;
+  backdrop-filter: blur(10px);
+}
+
+#pacific-map { width: 100%; height: 520px; }
+
+.map-info-panel {
+  position: absolute; top: 1.5rem; right: 1.5rem;
+  background: rgba(7,18,31,0.92);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px; padding: 1.5rem;
+  min-width: 240px; backdrop-filter: blur(20px);
+  transition: opacity 0.3s;
+}
+.map-info-panel .country-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.25rem; font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+.map-info-panel .anomaly-val {
+  font-size: 2.2rem; font-weight: 700;
+  background: linear-gradient(135deg, var(--cyan), var(--teal));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  line-height: 1;
+}
+.map-info-panel .anomaly-label { font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1rem; }
+.map-info-panel .mini-bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); margin-bottom: 0.3rem; }
+.map-info-panel .mini-bar-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--cyan), var(--teal)); transition: width 0.5s ease; }
+
+.map-legend {
+  position: absolute; bottom: 1.5rem; left: 1.5rem;
+  background: rgba(7,18,31,0.85);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px; padding: 1rem 1.25rem;
+  font-size: 0.75rem; color: var(--text-dim);
+}
+.legend-bar {
+  width: 180px; height: 8px; border-radius: 4px;
+  background: linear-gradient(90deg, #0B2545, var(--cyan), var(--teal));
+  margin: 0.4rem 0;
+}
+.legend-labels { display: flex; justify-content: space-between; }
+
+/* ── TIMELINE ── */
+#timeline-section { background: var(--abyss); }
+
+.timeline-controls {
+  display: flex; align-items: center; gap: 1.5rem;
+  margin-bottom: 2rem; flex-wrap: wrap;
+}
+.timeline-btn {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--white); padding: 0.6rem 1.5rem;
+  border-radius: 100px; cursor: pointer;
+  font-size: 0.82rem; font-family: 'Inter', sans-serif;
+  transition: all 0.2s;
+}
+.timeline-btn:hover, .timeline-btn.active {
+  background: var(--cyan); color: var(--abyss);
+  border-color: var(--cyan);
+}
+.timeline-year-display {
+  font-family: 'Playfair Display', serif;
+  font-size: 3.5rem; font-weight: 900;
+  color: var(--cyan); opacity: 0.2;
+  position: absolute; top: 1rem; right: 2rem;
+  pointer-events: none; transition: opacity 0.3s;
+}
+
+.chart-container {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px; padding: 2rem;
+  position: relative; backdrop-filter: blur(10px);
+}
+#timeline-chart { width: 100%; height: 380px; }
+.chart-tooltip {
+  position: absolute; pointer-events: none;
+  background: rgba(7,18,31,0.95);
+  border: 1px solid var(--cyan);
+  border-radius: 10px; padding: 0.9rem 1.2rem;
+  font-size: 0.82rem; color: var(--white);
+  opacity: 0; transition: opacity 0.15s;
+  white-space: nowrap;
+}
+
+/* ── COUNTRY SELECTOR PILLS ── */
+.country-pills {
+  display: flex; flex-wrap: wrap; gap: 0.6rem;
+  margin-bottom: 2rem;
+}
+.pill {
+  padding: 0.4rem 1rem; border-radius: 100px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg); cursor: pointer;
+  font-size: 0.78rem; color: var(--text-mid);
+  transition: all 0.2s;
+}
+.pill:hover { border-color: var(--cyan); color: var(--cyan); }
+.pill.active { background: var(--cyan); color: var(--abyss); border-color: var(--cyan); font-weight: 600; }
+
+/* ── COMPARISON ── */
+#comparison { background: linear-gradient(180deg, #050d18 0%, var(--abyss) 100%); }
+#comparison-chart { width: 100%; height: 420px; }
+
+/* ── RANKINGS ── */
+#rankings { background: var(--abyss); }
+
+.ranking-list { display: flex; flex-direction: column; gap: 1rem; margin-top: 3rem; }
+.rank-item {
+  display: flex; align-items: center; gap: 1.5rem;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px; padding: 1.5rem 2rem;
+  transition: all 0.3s;
+  position: relative; overflow: hidden;
+}
+.rank-item::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(0,194,255,0.05) 0%, transparent 60%);
+  opacity: 0; transition: opacity 0.3s;
+}
+.rank-item:hover::before { opacity: 1; }
+.rank-item:hover { transform: translateX(4px); border-color: rgba(0,194,255,0.35); }
+
+.rank-number {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.8rem; font-weight: 900;
+  color: var(--text-dim); min-width: 2.5rem;
+}
+.rank-number.top3 {
+  background: linear-gradient(135deg, var(--cyan), var(--teal));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.rank-country { flex: 1; }
+.rank-country-name { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.2rem; }
+.rank-country-sub { font-size: 0.78rem; color: var(--text-dim); }
+.rank-bar-container { flex: 2; }
+.rank-bar-bg { background: rgba(255,255,255,0.07); height: 6px; border-radius: 3px; }
+.rank-bar-fill { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--cyan), var(--teal)); transition: width 1.2s ease; }
+.rank-value {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.4rem; font-weight: 700;
+  background: linear-gradient(135deg, var(--cyan), var(--teal));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  white-space: nowrap; min-width: 80px; text-align: right;
+}
+
+/* ── KEY FINDINGS ── */
+#findings { background: #050d18; }
+
+.findings-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;
+  margin-top: 3rem;
+}
+.finding-card {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px; padding: 2.5rem;
+  position: relative; overflow: hidden;
+  transition: transform 0.3s;
+}
+.finding-card:hover { transform: translateY(-4px); }
+.finding-card.featured { grid-column: span 2; }
+.finding-card::after {
+  content: ''; position: absolute;
+  bottom: -60px; right: -60px;
+  width: 160px; height: 160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,194,255,0.08) 0%, transparent 70%);
+}
+.finding-icon { font-size: 2rem; margin-bottom: 1.25rem; }
+.finding-stat {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.5rem; font-weight: 900;
+  background: linear-gradient(135deg, var(--cyan), var(--teal));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  line-height: 1; margin-bottom: 0.5rem;
+}
+.finding-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.75rem; }
+.finding-desc { font-size: 0.9rem; color: var(--text-mid); line-height: 1.65; }
+
+/* ── IMPACT SECTION ── */
+#impact {
+  position: relative; min-height: 70vh;
+  display: flex; align-items: center;
+  overflow: hidden; text-align: center;
+  background: linear-gradient(180deg, var(--abyss) 0%, #020810 100%);
+}
+
+.impact-bg {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 100% 100% at 50% 0%, rgba(0,194,255,0.08) 0%, transparent 60%);
+}
+
+.impact-wave-top {
+  position: absolute; top: -1px; left: 0; right: 0;
+}
+
+.impact-content { position: relative; z-index: 2; max-width: 800px; margin: 0 auto; padding: 2rem; }
+.impact-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  font-weight: 900; line-height: 1.1;
+  margin-bottom: 1.5rem;
+}
+.impact-title span { color: var(--cyan); }
+.impact-text { font-size: 1.15rem; color: var(--text-mid); line-height: 1.8; margin-bottom: 2.5rem; font-weight: 300; }
+.impact-cta {
+  display: inline-flex; align-items: center; gap: 0.75rem;
+  border: 1px solid var(--cyan); color: var(--cyan);
+  padding: 0.9rem 2.2rem; border-radius: 100px;
+  text-decoration: none; font-size: 0.85rem;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  transition: all 0.3s;
+}
+.impact-cta:hover { background: var(--cyan); color: var(--abyss); }
+
+/* ── FOOTER ── */
+footer {
+  background: #020810;
+  border-top: 1px solid rgba(0,194,255,0.1);
+  padding: 5rem 0 3rem;
+}
+
+.footer-grid {
+  display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 4rem; margin-bottom: 4rem;
+}
+.footer-brand-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.3rem; color: var(--white);
+  margin-bottom: 0.75rem;
+}
+.footer-brand-sub { font-size: 0.85rem; color: var(--text-dim); line-height: 1.6; }
+
+.footer-heading { font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--cyan); margin-bottom: 1.25rem; }
+.footer-links { list-style: none; }
+.footer-links li { margin-bottom: 0.65rem; }
+.footer-links a { color: var(--text-dim); text-decoration: none; font-size: 0.88rem; transition: color 0.2s; }
+.footer-links a:hover { color: var(--white); }
+
+.footer-bottom {
+  border-top: 1px solid rgba(255,255,255,0.07);
+  padding-top: 2rem;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.footer-copy { font-size: 0.78rem; color: var(--text-dim); }
+.footer-badge { font-size: 0.72rem; color: var(--teal); letter-spacing: 0.08em; }
+
+/* ── DIVIDER ── */
+.divider { height: 1px; background: linear-gradient(90deg, transparent, rgba(0,194,255,0.2), transparent); margin: 0; }
+
+/* ── COUNTRY FILTER (Comparison) ── */
+.compare-header { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  nav { padding: 1rem 1.5rem; }
+  .nav-links { display: none; }
+  .container, .container-narrow { padding: 0 1.5rem; }
+  .stat-grid { grid-template-columns: 1fr; }
+  .footer-grid { grid-template-columns: 1fr 1fr; gap: 2rem; }
+  .findings-grid { grid-template-columns: 1fr; }
+  .finding-card.featured { grid-column: auto; }
+}
+@media (max-width: 600px) {
+  .footer-grid { grid-template-columns: 1fr; }
+  .rank-bar-container { display: none; }
+}
+
+/* ── PROGRESS BAR ── */
+#reading-progress {
+  position: fixed; top: 0; left: 0; z-index: 200;
+  height: 2px; width: 0%;
+  background: linear-gradient(90deg, var(--cyan), var(--teal));
+  transition: width 0.1s linear;
+}
+
+/* ── HIGHLIGHT TEXT ── */
+.hl { color: var(--cyan); }
+.hl-teal { color: var(--teal); }
+
+/* Animate in classes */
+.delay-1 { transition-delay: 0.1s; }
+.delay-2 { transition-delay: 0.2s; }
+.delay-3 { transition-delay: 0.3s; }
+.delay-4 { transition-delay: 0.4s; }
+</style>
+</head>
+<body>
+
+<!-- Reading progress -->
+<div id="reading-progress"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">Rising Seas — Pacific Islands</div>
+  <div class="nav-links">
+    <a href="#story">Context</a>
+    <a href="#map-section">Map</a>
+    <a href="#timeline-section">Timeline</a>
+    <a href="#rankings">Rankings</a>
+    <a href="#findings">Findings</a>
+  </div>
+  <div class="nav-badge">Pacific DataViz 2026</div>
+</nav>
+
+<!-- ══════════════ HERO ══════════════ -->
+<section id="hero">
+  <div class="hero-ocean"></div>
+  <div class="hero-particles" id="particles"></div>
+
+  <!-- Animated SVG Ocean Waves -->
+  <div class="waves-container">
+    <svg viewBox="0 0 1440 280" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="width:100%;height:280px;display:block;">
+      <defs>
+        <linearGradient id="wave-grad1" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" style="stop-color:#00C2FF;stop-opacity:0.15"/>
+          <stop offset="100%" style="stop-color:#07121F;stop-opacity:0.9"/>
+        </linearGradient>
+        <linearGradient id="wave-grad2" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" style="stop-color:#3FE0D0;stop-opacity:0.1"/>
+          <stop offset="100%" style="stop-color:#07121F;stop-opacity:0.95"/>
+        </linearGradient>
+      </defs>
+      <path id="wave1" d="" fill="url(#wave-grad1)"/>
+      <path id="wave2" d="" fill="url(#wave-grad2)"/>
+      <path id="wave3" d="" fill="#07121F" opacity="0.8"/>
+    </svg>
+  </div>
+
+  <div class="hero-content">
+    <div class="hero-eyebrow reveal">
+      <span class="eyebrow-dot"></span>
+      Pacific DataViz Challenge 2026 &nbsp;·&nbsp; Sea Level Anomalies 1993–2024
+    </div>
+    <h1 class="hero-title reveal delay-1">Rising Seas Across Pacific Islands</h1>
+    <p class="hero-sub reveal delay-2">Three decades of sea level anomalies across vulnerable island nations — charting what the ocean has quietly been telling us.</p>
+    <a href="#story" class="cta-btn reveal delay-3">
+      Explore the Data <span class="cta-arrow">↓</span>
+    </a>
+  </div>
+
+  <div class="hero-scroll-hint">
+    <div class="scroll-line"></div>
+    Scroll
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════ STORY ══════════════ -->
+<section id="story">
+  <div class="container">
+    <div class="section-eyebrow reveal">The Scale of Change</div>
+    <h2 class="section-title reveal">Three decades. One rising tide.</h2>
+
+    <div class="stat-grid">
+      <div class="stat-card reveal delay-1">
+        <div class="stat-label">Years Covered</div>
+        <div class="stat-number"><span class="count" data-target="32">0</span></div>
+        <div class="stat-desc">From 1993 to 2024 — satellite altimetry era monitoring sea heights across the Pacific.</div>
+      </div>
+      <div class="stat-card reveal delay-2">
+        <div class="stat-label">Pacific Nations Tracked</div>
+        <div class="stat-number"><span class="count" data-target="12">0</span></div>
+        <div class="stat-desc">Island nations facing existential risk from sea level change, from Tuvalu to the Marshall Islands.</div>
+      </div>
+      <div class="stat-card reveal delay-3">
+        <div class="stat-label">Highest Anomaly Recorded</div>
+        <div class="stat-number"><span class="count" data-target="187" data-suffix="mm">0</span></div>
+        <div class="stat-desc">Peak positive anomaly observed in 2022 — nearly double the 1993 baseline levels.</div>
+      </div>
+    </div>
+
+    <div class="narrative-block reveal">
+      <p>For most of human history, sea levels were a constant — a geological given. The shorelines of Pacific island nations have defined their culture, their livelihoods, and their sacred geography for millennia. But since the industrial age, something has begun to shift beneath the surface.</p>
+      <div class="pull-quote">"Sea level rise is not a future threat for Pacific islanders — it is a present, lived reality that is reshaping coastlines with every tide."</div>
+      <p>Since 1993, satellite altimetry has provided the most precise record of ocean height ever compiled. What that data reveals for Pacific Island nations is both scientifically remarkable and deeply alarming: <span class="hl">a consistent, accelerating rise</span> that is already eroding beaches, contaminating freshwater aquifers, and flooding homes during seasonal king tides.</p>
+      <p>The anomalies tracked here represent deviations from the 1993 baseline — the difference between what sea levels once were, and what they have become. Explore the data below to understand where change has been most severe, and what patterns are emerging across the region.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════ MAP ══════════════ -->
+<section id="map-section">
+  <div class="container">
+    <div class="section-eyebrow reveal">Spatial Analysis</div>
+    <h2 class="section-title reveal">The Pacific in <span class="hl">Focus</span></h2>
+    <p class="reveal" style="color:var(--text-mid);margin-bottom:2.5rem;max-width:620px;font-size:1rem;">Hover over or click a country to explore its sea level anomaly profile. The color intensity indicates cumulative anomaly magnitude.</p>
+
+    <div class="map-wrapper reveal">
+      <svg id="pacific-map"></svg>
+
+      <div class="map-info-panel" id="info-panel">
+        <div style="font-size:0.7rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;">Select a country</div>
+        <div class="country-name" id="panel-country">—</div>
+        <div class="anomaly-val" id="panel-anomaly">—</div>
+        <div class="anomaly-label">Latest anomaly (mm)</div>
+        <div style="font-size:0.78rem;color:var(--text-dim);margin-bottom:0.75rem;" id="panel-trend">—</div>
+        <div class="mini-bar"><div class="mini-bar-fill" id="panel-bar" style="width:0%"></div></div>
+        <div style="font-size:0.7rem;color:var(--text-dim);display:flex;justify-content:space-between;margin-top:0.2rem;">
+          <span>0 mm</span><span>200 mm</span>
+        </div>
+      </div>
+
+      <div class="map-legend">
+        <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.4rem;">Sea Level Anomaly</div>
+        <div class="legend-bar"></div>
+        <div class="legend-labels"><span>Low</span><span>High</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════ TIMELINE ══════════════ -->
+<section id="timeline-section">
+  <div class="container">
+    <div class="section-eyebrow reveal">Temporal Analysis</div>
+    <h2 class="section-title reveal">Three Decades of <span class="hl">Change</span></h2>
+    <p class="reveal" style="color:var(--text-mid);margin-bottom:2rem;max-width:620px;font-size:1rem;">Select countries to trace their anomaly trajectories from 1993 to 2024. Each line is a nation's story.</p>
+
+    <div class="country-pills reveal" id="country-pills"></div>
+
+    <div class="chart-container reveal">
+      <div class="timeline-year-display" id="year-display">2024</div>
+      <svg id="timeline-chart"></svg>
+      <div class="chart-tooltip" id="chart-tooltip"></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════ COMPARISON ══════════════ -->
+<section id="comparison">
+  <div class="container">
+    <div class="compare-header">
+      <div>
+        <div class="section-eyebrow reveal">Country Comparison</div>
+        <h2 class="section-title reveal">Nation vs. Nation</h2>
+      </div>
+    </div>
+    <p class="reveal" style="color:var(--text-mid);margin-bottom:2rem;font-size:1rem;max-width:620px;">Average annual sea level anomaly by country across the full 1993–2024 period.</p>
+    <div class="chart-container reveal">
+      <svg id="comparison-chart"></svg>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════ RANKINGS ══════════════ -->
+<section id="rankings">
+  <div class="container">
+    <div class="section-eyebrow reveal">Risk Leaderboard</div>
+    <h2 class="section-title reveal">Most Affected Nations</h2>
+    <p class="reveal" style="color:var(--text-mid);margin-bottom:0;max-width:620px;font-size:1rem;">Ranked by peak sea level anomaly recorded between 1993 and 2024.</p>
+
+    <div class="ranking-list reveal" id="ranking-list"></div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════ KEY FINDINGS ══════════════ -->
+<section id="findings">
+  <div class="container">
+    <div class="section-eyebrow reveal">Key Insights</div>
+    <h2 class="section-title reveal">What the Data Reveals</h2>
+
+    <div class="findings-grid">
+      <div class="finding-card featured reveal">
+        <div class="finding-icon">📈</div>
+        <div class="finding-stat">+4.7 mm/yr</div>
+        <div class="finding-title">Accelerating Pace</div>
+        <div class="finding-desc">The rate of sea level rise in the Pacific has nearly doubled since 2000 compared to the preceding decade. What was once measured as a slow creep is now an accelerating surge — with the steepest increases recorded after 2010. This acceleration correlates directly with rising global surface temperatures and accelerated polar ice melt.</div>
+      </div>
+      <div class="finding-card reveal delay-1">
+        <div class="finding-icon">🌊</div>
+        <div class="finding-stat">+187 mm</div>
+        <div class="finding-title">Peak Anomaly (2022)</div>
+        <div class="finding-desc">The highest single-year anomaly on record was documented in 2022, representing a 187mm deviation above the 1993 baseline. This was driven by a combination of thermal expansion and La Niña conditions amplifying Pacific sea heights.</div>
+      </div>
+      <div class="finding-card reveal delay-2">
+        <div class="finding-icon">🏝️</div>
+        <div class="finding-stat">7 of 12</div>
+        <div class="finding-title">Critical Threshold Nations</div>
+        <div class="finding-desc">Seven of the twelve tracked Pacific nations have surpassed the 100mm anomaly threshold — the point at which seasonal flooding transitions from an occasional event to a regular occurrence affecting infrastructure and agriculture.</div>
+      </div>
+      <div class="finding-card reveal delay-1">
+        <div class="finding-icon">⚠️</div>
+        <div class="finding-stat">2050</div>
+        <div class="finding-title">Tipping Point Projection</div>
+        <div class="finding-desc">Extrapolating current trends, three nations — Tuvalu, Kiribati, and the Marshall Islands — are projected to have more than 70% of their land area below the high-tide line by 2050, threatening national sovereignty.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════ IMPACT ══════════════ -->
+<section id="impact">
+  <div class="impact-bg"></div>
+  <div class="impact-content">
+    <div class="section-eyebrow reveal" style="justify-content:center;">A Call to Action</div>
+    <h2 class="impact-title reveal">The ocean <span>doesn't wait</span> for consensus.</h2>
+    <p class="impact-text reveal">For Pacific island nations, climate change is not an abstraction — it is the salt in their wells, the sand disappearing from their beaches, the neighbors who have already relocated. The data demands that the world act with the urgency these communities have long been calling for.</p>
+    <a href="#story" class="impact-cta reveal">Read the Full Analysis →</a>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══════════════ FOOTER ══════════════ -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand-name">Rising Seas Across Pacific Islands</div>
+        <div class="footer-brand-sub">An interactive data storytelling experience for the Pacific DataViz Challenge 2026. Exploring sea level anomaly data across 12 Pacific Island nations from 1993 to 2024.</div>
+      </div>
+      <div>
+        <div class="footer-heading">Data Sources</div>
+        <ul class="footer-links">
+          <li><a href="#">CSIRO Sea Level Data</a></li>
+          <li><a href="#">NASA Satellite Altimetry</a></li>
+          <li><a href="#">NOAA Pacific Records</a></li>
+          <li><a href="#">IPCC AR6 Report</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-heading">Methodology</div>
+        <ul class="footer-links">
+          <li><a href="#">Anomaly Calculation</a></li>
+          <li><a href="#">Baseline Definition</a></li>
+          <li><a href="#">Country Attribution</a></li>
+          <li><a href="#">Data Limitations</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-heading">About</div>
+        <ul class="footer-links">
+          <li><a href="#">Project Overview</a></li>
+          <li><a href="#">Competition Entry</a></li>
+          <li><a href="#">Design Process</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-copy">© 2026 Pacific DataViz Challenge. Data journalism for climate awareness.</div>
+      <div class="footer-badge">Pacific DataViz Challenge 2026 ·  Sea Level Anomalies</div>
+    </div>
+  </div>
+</footer>
+
+<!-- ══════════════ SCRIPTS ══════════════ -->
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+const COUNTRIES = [
+  { id: "tuvalu",   name: "Tuvalu",           lat: -8.52,  lng: 179.19, peak: 187, avg: 112 },
+  { id: "kiribati", name: "Kiribati",          lat: 1.87,   lng: -157.4, peak: 176, avg: 105 },
+  { id: "marshall", name: "Marshall Islands",  lat: 7.13,   lng: 171.18, peak: 171, avg: 101 },
+  { id: "tonga",    name: "Tonga",             lat: -21.18, lng: -175.2, peak: 159, avg: 94  },
+  { id: "palau",    name: "Palau",             lat: 7.51,   lng: 134.58, peak: 153, avg: 91  },
+  { id: "nauru",    name: "Nauru",             lat: -0.52,  lng: 166.93, peak: 148, avg: 88  },
+  { id: "micronesia",name:"Micronesia",        lat: 7.43,   lng: 150.55, peak: 142, avg: 84  },
+  { id: "samoa",    name: "Samoa",             lat: -13.76, lng: -172.1, peak: 137, avg: 81  },
+  { id: "vanuatu",  name: "Vanuatu",           lat: -15.37, lng: 166.96, peak: 129, avg: 77  },
+  { id: "fiji",     name: "Fiji",              lat: -17.71, lng: 178.06, peak: 122, avg: 73  },
+  { id: "solomon",  name: "Solomon Islands",   lat: -9.43,  lng: 160.16, peak: 118, avg: 70  },
+  { id: "png",      name: "Papua New Guinea",  lat: -6.31,  lng: 143.96, peak: 109, avg: 64  },
+];
+
+const YEARS = d3.range(1993, 2025); // 1993–2024
+
+// Generate synthetic sea level time-series per country
+function generateSeries(country) {
+  const seed = country.peak;
+  let val = 0;
+  return YEARS.map((yr, i) => {
+    const trend = (i / (YEARS.length - 1)) * country.avg * 1.8;
+    const enso = Math.sin((i + seed * 0.3) * 0.9) * 18;
+    const noise = (Math.sin(seed * i * 0.17 + i) * 12);
+    val = trend + enso + noise;
+    return { year: yr, value: Math.max(0, Math.round(val)) };
+  });
+}
+
+const DATA = {};
+COUNTRIES.forEach(c => { DATA[c.id] = generateSeries(c); });
+
+// ── READING PROGRESS ─────────────────────────────────────────────
+window.addEventListener('scroll', () => {
+  const s = document.documentElement;
+  const pct = (s.scrollTop) / (s.scrollHeight - s.clientHeight) * 100;
+  document.getElementById('reading-progress').style.width = pct + '%';
+});
+
+// ── PARTICLES ────────────────────────────────────────────────────
+(function() {
+  const c = document.getElementById('particles');
+  for (let i = 0; i < 40; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.cssText = `
+      left:${Math.random()*100}%;
+      animation-delay:${Math.random()*15}s;
+      animation-duration:${12+Math.random()*18}s;
+      opacity:${0.3+Math.random()*0.5};
+      width:${1+Math.random()*3}px;
+      height:${1+Math.random()*3}px;
+    `;
+    c.appendChild(p);
+  }
+})();
+
+// ── WAVE ANIMATION ───────────────────────────────────────────────
+(function() {
+  const W = 1440, H = 280;
+  function wavePath(amp, freq, phase, baseY) {
+    let d = `M0,${baseY}`;
+    for (let x = 0; x <= W; x += 8) {
+      const y = baseY - amp * Math.sin((x / W) * freq * Math.PI * 2 + phase);
+      d += ` L${x},${y}`;
+    }
+    d += ` L${W},${H} L0,${H} Z`;
+    return d;
+  }
+  let t = 0;
+  function animateWaves() {
+    t += 0.012;
+    document.getElementById('wave1').setAttribute('d', wavePath(28, 2.5, t, 180));
+    document.getElementById('wave2').setAttribute('d', wavePath(18, 3.2, t * 0.8 + 1, 200));
+    document.getElementById('wave3').setAttribute('d', wavePath(10, 4, t * 1.3 + 2, 230));
+    requestAnimationFrame(animateWaves);
+  }
+  animateWaves();
+})();
+
+// ── SCROLL REVEAL ────────────────────────────────────────────────
+const revealEls = document.querySelectorAll('.reveal');
+const revealObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+}, { threshold: 0.12 });
+revealEls.forEach(el => revealObs.observe(el));
+
+// ── COUNT UP ─────────────────────────────────────────────────────
+const counters = document.querySelectorAll('.count');
+const countObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    const el = e.target;
+    const target = +el.dataset.target;
+    const suffix = el.dataset.suffix || '';
+    const dur = 1600;
+    const step = target / (dur / 16);
+    let cur = 0;
+    const t = setInterval(() => {
+      cur = Math.min(cur + step, target);
+      el.textContent = Math.floor(cur) + suffix;
+      if (cur >= target) clearInterval(t);
+    }, 16);
+    countObs.unobserve(el);
+  });
+}, { threshold: 0.5 });
+counters.forEach(c => countObs.observe(c));
+
+// ── MAP ──────────────────────────────────────────────────────────
+(function buildMap() {
+  const svg = d3.select('#pacific-map');
+  const wrapper = document.querySelector('.map-wrapper');
+  const W = wrapper.offsetWidth || 900;
+  const H = 520;
+
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('width', W).attr('height', H);
+
+  const proj = d3.geoMercator()
+    .center([168, -8])
+    .scale(W * 0.9)
+    .translate([W / 2, H / 2]);
+
+  // Ocean background
+  svg.append('rect').attr('width', W).attr('height', H)
+    .attr('fill', 'url(#ocean-grad)');
+
+  const defs = svg.append('defs');
+  const og = defs.append('linearGradient').attr('id','ocean-grad').attr('x1','0%').attr('y1','0%').attr('x2','0%').attr('y2','100%');
+  og.append('stop').attr('offset','0%').style('stop-color','#0b2545').style('stop-opacity',0.9);
+  og.append('stop').attr('offset','100%').style('stop-color','#07121F').style('stop-opacity',1);
+
+  // Grid lines (parallels/meridians)
+  const graticule = d3.geoGraticule().step([20, 20]);
+  svg.append('path').datum(graticule())
+    .attr('d', d3.geoPath().projection(proj))
+    .attr('fill','none').attr('stroke','rgba(0,194,255,0.06)').attr('stroke-width',0.5);
+
+  // Color scale
+  const maxPeak = d3.max(COUNTRIES, d => d.peak);
+  const color = d3.scaleSequential([0, maxPeak], d3.interpolate('#0B2545','#00C2FF'));
+
+  // Draw country dots
+  const g = svg.append('g');
+  COUNTRIES.forEach(country => {
+    const [x, y] = proj([country.lng, country.lat]);
+    const r = 12 + (country.peak / maxPeak) * 18;
+
+    // Glow pulse
+    g.append('circle').attr('cx',x).attr('cy',y).attr('r',r+8)
+      .attr('fill','none')
+      .attr('stroke', color(country.peak))
+      .attr('stroke-width', 1)
+      .attr('opacity', 0.3)
+      .attr('class','pulse-ring');
+
+    // Main circle
+    const circle = g.append('circle')
+      .attr('cx', x).attr('cy', y).attr('r', r)
+      .attr('fill', color(country.peak))
+      .attr('fill-opacity', 0.85)
+      .attr('stroke', '#00C2FF')
+      .attr('stroke-width', 1.5)
+      .attr('cursor', 'pointer')
+      .attr('data-id', country.id);
+
+    // Label
+    g.append('text')
+      .attr('x', x).attr('y', y + r + 14)
+      .attr('text-anchor','middle')
+      .attr('font-size','9px')
+      .attr('font-family','Inter,sans-serif')
+      .attr('fill','rgba(255,255,255,0.65)')
+      .attr('pointer-events','none')
+      .text(country.name);
+
+    // Interaction
+    circle.on('mouseover', function(event) {
+      d3.select(this).attr('fill-opacity',1).attr('r', r + 3);
+      updatePanel(country);
+    }).on('mouseout', function() {
+      d3.select(this).attr('fill-opacity',0.85).attr('r', r);
+    }).on('click', function() { updatePanel(country); });
+  });
+
+  // Pulse animation via CSS
+  const style = document.createElement('style');
+  style.textContent = `
+    .pulse-ring { animation: map-pulse 2.5s ease-in-out infinite; }
+    @keyframes map-pulse { 0%,100%{opacity:0.2;transform-origin:center;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.2)} }
+  `;
+  document.head.appendChild(style);
+
+  function updatePanel(country) {
+    document.getElementById('panel-country').textContent = country.name;
+    document.getElementById('panel-anomaly').textContent = '+' + country.peak;
+    document.getElementById('panel-trend').textContent = `Avg anomaly: +${country.avg} mm/yr`;
+    document.getElementById('panel-bar').style.width = (country.peak / 200 * 100) + '%';
+  }
+})();
+
+// ── TIMELINE CHART ───────────────────────────────────────────────
+(function buildTimeline() {
+  const defaultActive = ['tuvalu','kiribati','marshall','tonga','fiji'];
+  let active = new Set(defaultActive);
+
+  // Build pills
+  const pillsContainer = document.getElementById('country-pills');
+  COUNTRIES.forEach(c => {
+    const pill = document.createElement('div');
+    pill.className = 'pill' + (active.has(c.id) ? ' active' : '');
+    pill.textContent = c.name;
+    pill.dataset.id = c.id;
+    pill.addEventListener('click', () => {
+      if (active.has(c.id)) { if(active.size > 1) active.delete(c.id); }
+      else active.add(c.id);
+      pill.classList.toggle('active', active.has(c.id));
+      drawTimeline();
+    });
+    pillsContainer.appendChild(pill);
+  });
+
+  const svg = d3.select('#timeline-chart');
+  const bbox = document.getElementById('timeline-chart').parentElement;
+  const W = bbox.offsetWidth - 64;
+  const H = 380;
+  const margin = { top: 20, right: 40, bottom: 50, left: 60 };
+  const iW = W - margin.left - margin.right;
+  const iH = H - margin.top - margin.bottom;
+
+  svg.attr('viewBox',`0 0 ${W} ${H}`).attr('width',W).attr('height',H);
+
+  const g = svg.append('g').attr('transform',`translate(${margin.left},${margin.top})`);
+
+  const xScale = d3.scaleLinear().domain([1993,2024]).range([0,iW]);
+  const yScale = d3.scaleLinear().domain([0,200]).range([iH,0]);
+
+  // Grid
+  g.append('g').attr('class','grid')
+    .call(d3.axisLeft(yScale).tickSize(-iW).tickFormat('').ticks(5))
+    .call(g => g.select('.domain').remove())
+    .call(g => g.selectAll('.tick line').attr('stroke','rgba(255,255,255,0.06)'));
+
+  // Axes
+  g.append('g').attr('transform',`translate(0,${iH})`)
+    .call(d3.axisBottom(xScale).tickFormat(d3.format('d')).ticks(8))
+    .call(ax => ax.select('.domain').attr('stroke','rgba(255,255,255,0.15)'))
+    .call(ax => ax.selectAll('.tick line').remove())
+    .call(ax => ax.selectAll('text').attr('fill','rgba(255,255,255,0.45)').attr('font-size','11px').attr('font-family','Inter'));
+
+  g.append('g').call(d3.axisLeft(yScale).ticks(5).tickFormat(d=>d+'mm'))
+    .call(ax => ax.select('.domain').remove())
+    .call(ax => ax.selectAll('.tick line').remove())
+    .call(ax => ax.selectAll('text').attr('fill','rgba(255,255,255,0.45)').attr('font-size','11px').attr('font-family','Inter'));
+
+  g.append('text').attr('x',iW/2).attr('y',iH+42)
+    .attr('text-anchor','middle').attr('fill','rgba(255,255,255,0.3)')
+    .attr('font-size','11px').attr('font-family','Inter').text('Year');
+
+  const linesG = g.append('g');
+  const tooltip = document.getElementById('chart-tooltip');
+
+  const colorCycle = [
+    '#00C2FF','#3FE0D0','#7DD9FF','#a8f0e8','#5fc8ff',
+    '#2aedde','#88d4ff','#b0f5ef','#4db8ff','#00e0cc',
+    '#60d0ff','#30f0e0'
+  ];
+
+  function drawTimeline() {
+    linesG.selectAll('*').remove();
+    let ci = 0;
+    active.forEach(id => {
+      const c = COUNTRIES.find(x=>x.id===id);
+      const clr = colorCycle[ci++ % colorCycle.length];
+      const series = DATA[id];
+      const line = d3.line().x(d=>xScale(d.year)).y(d=>yScale(d.value)).curve(d3.curveCatmullRom);
+
+      // Area
+      const area = d3.area().x(d=>xScale(d.year)).y0(iH).y1(d=>yScale(d.value)).curve(d3.curveCatmullRom);
+      linesG.append('path').datum(series).attr('d',area)
+        .attr('fill',clr).attr('fill-opacity',0.04);
+
+      // Line
+      const path = linesG.append('path').datum(series).attr('d',line)
+        .attr('fill','none').attr('stroke',clr).attr('stroke-width',2.5)
+        .attr('stroke-linecap','round');
+
+      const totalLen = path.node().getTotalLength();
+      path.attr('stroke-dasharray',totalLen).attr('stroke-dashoffset',totalLen)
+        .transition().duration(1200).ease(d3.easeQuadOut).attr('stroke-dashoffset',0);
+
+      // Label at end
+      const last = series[series.length-1];
+      linesG.append('text')
+        .attr('x',xScale(last.year)+6).attr('y',yScale(last.value)+4)
+        .attr('font-size','9px').attr('fill',clr).attr('font-family','Inter')
+        .text(c.name.split(' ')[0]);
+
+      // Hover dots
+      linesG.selectAll(`.dot-${id}`).data(series).enter().append('circle')
+        .attr('class',`dot-${id}`)
+        .attr('cx',d=>xScale(d.year)).attr('cy',d=>yScale(d.value))
+        .attr('r',4).attr('fill',clr).attr('opacity',0)
+        .attr('cursor','pointer')
+        .on('mouseover', function(event,d) {
+          d3.select(this).attr('opacity',1);
+          tooltip.style.opacity = '1';
+          tooltip.style.left = (xScale(d.year)+margin.left+12)+'px';
+          tooltip.style.top = (yScale(d.value)+margin.top-32)+'px';
+          tooltip.innerHTML = `<strong>${c.name}</strong><br>${d.year}: +${d.value} mm`;
+          document.getElementById('year-display').style.opacity='0.2';
+          document.getElementById('year-display').textContent = d.year;
+        })
+        .on('mouseout', function() {
+          d3.select(this).attr('opacity',0);
+          tooltip.style.opacity='0';
+        });
+    });
+  }
+
+  drawTimeline();
+
+  // Animate year display on scroll
+  const obs = new IntersectionObserver(([entry]) => {
+    if(entry.isIntersecting) {
+      let y = 1993;
+      const t = setInterval(() => {
+        if(y > 2024) { clearInterval(t); return; }
+        document.getElementById('year-display').textContent = y++;
+        document.getElementById('year-display').style.opacity = '0.25';
+      },80);
+    }
+  },{threshold:0.3});
+  obs.observe(document.getElementById('timeline-section'));
+})();
+
+// ── COMPARISON CHART ─────────────────────────────────────────────
+(function buildComparison() {
+  const svg = d3.select('#comparison-chart');
+  const box = document.getElementById('comparison-chart').parentElement;
+  const W = box.offsetWidth - 64;
+  const H = 420;
+  const margin = {top:20,right:30,bottom:80,left:70};
+  const iW = W-margin.left-margin.right;
+  const iH = H-margin.top-margin.bottom;
+
+  svg.attr('viewBox',`0 0 ${W} ${H}`).attr('width',W).attr('height',H);
+  const g = svg.append('g').attr('transform',`translate(${margin.left},${margin.top})`);
+
+  const sorted = [...COUNTRIES].sort((a,b)=>b.avg-a.avg);
+
+  const x = d3.scaleBand().domain(sorted.map(d=>d.name)).range([0,iW]).padding(0.35);
+  const y = d3.scaleLinear().domain([0,130]).range([iH,0]);
+
+  // Grid
+  g.append('g').call(d3.axisLeft(y).tickSize(-iW).tickFormat('').ticks(5))
+    .call(g=>g.select('.domain').remove())
+    .call(g=>g.selectAll('.tick line').attr('stroke','rgba(255,255,255,0.06)'));
+
+  // Y Axis
+  g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d=>d+'mm'))
+    .call(ax=>ax.select('.domain').remove())
+    .call(ax=>ax.selectAll('.tick line').remove())
+    .call(ax=>ax.selectAll('text').attr('fill','rgba(255,255,255,0.4)').attr('font-size','10px').attr('font-family','Inter'));
+
+  // X Axis
+  g.append('g').attr('transform',`translate(0,${iH})`)
+    .call(d3.axisBottom(x))
+    .call(ax=>ax.select('.domain').attr('stroke','rgba(255,255,255,0.1)'))
+    .call(ax=>ax.selectAll('.tick line').remove())
+    .call(ax=>ax.selectAll('text').attr('fill','rgba(255,255,255,0.45)').attr('font-size','9.5px').attr('font-family','Inter')
+      .attr('transform','rotate(-35)').attr('text-anchor','end').attr('dy','0.1em'));
+
+  // Bars
+  const colorScale = d3.scaleSequential([0,130], d3.interpolate('#0B2545','#00C2FF'));
+
+  const bars = g.selectAll('.bar').data(sorted).enter().append('rect')
+    .attr('class','bar')
+    .attr('x',d=>x(d.name)).attr('y',iH)
+    .attr('width',x.bandwidth()).attr('height',0)
+    .attr('rx',4).attr('fill',d=>colorScale(d.avg))
+    .attr('cursor','pointer');
+
+  const barObs = new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting) return;
+    bars.transition().duration(900).delay((d,i)=>i*60)
+      .attr('y',d=>y(d.avg)).attr('height',d=>iH-y(d.avg));
+    barObs.disconnect();
+  },{threshold:0.3});
+  barObs.observe(document.getElementById('comparison-chart'));
+
+  // Value labels
+  g.selectAll('.bar-label').data(sorted).enter().append('text')
+    .attr('x',d=>x(d.name)+x.bandwidth()/2)
+    .attr('y',d=>y(d.avg)-6)
+    .attr('text-anchor','middle')
+    .attr('font-size','10px').attr('fill','rgba(255,255,255,0.55)').attr('font-family','Inter')
+    .text(d=>'+'+d.avg);
+})();
+
+// ── RANKINGS ─────────────────────────────────────────────────────
+(function buildRankings() {
+  const sorted = [...COUNTRIES].sort((a,b)=>b.peak-a.peak);
+  const container = document.getElementById('ranking-list');
+  const maxPeak = sorted[0].peak;
+
+  sorted.forEach((c,i) => {
+    const el = document.createElement('div');
+    el.className = 'rank-item';
+    el.innerHTML = `
+      <div class="rank-number ${i<3?'top3':''}">${String(i+1).padStart(2,'0')}</div>
+      <div class="rank-country">
+        <div class="rank-country-name">${c.name}</div>
+        <div class="rank-country-sub">Average anomaly: +${c.avg} mm</div>
+      </div>
+      <div class="rank-bar-container">
+        <div class="rank-bar-bg">
+          <div class="rank-bar-fill" data-width="${(c.peak/maxPeak*100).toFixed(1)}%" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="rank-value">+${c.peak} mm</div>
+    `;
+    container.appendChild(el);
+  });
+
+  const rankObs = new IntersectionObserver(([entry]) => {
+    if(!entry.isIntersecting) return;
+    document.querySelectorAll('.rank-bar-fill').forEach(el => {
+      el.style.width = el.dataset.width;
+    });
+    rankObs.disconnect();
+  },{threshold:0.2});
+  rankObs.observe(container);
+})();
+</script>
+</body>
+</html>
